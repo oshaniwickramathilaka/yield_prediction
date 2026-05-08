@@ -5,21 +5,16 @@ import os
 import pandas as pd
 import streamlit.components.v1 as components
 
-# -----------------------------
-# Page config
-# -----------------------------
-st.set_page_config(page_title="Crop Yield Predictor", layout="centered")
 
-# -----------------------------
-# Tailwind base setup
-# -----------------------------
-TAILWIND = """
-<script src="https://cdn.tailwindcss.com"></script>
-"""
+# PAGE CONFIG
+st.set_page_config(
+    page_title="Crop Yield Predictor",
+    page_icon="🌾",
+    layout="wide"
+)
 
-# -----------------------------
-# Load dataset + model
-# -----------------------------
+
+# LOAD DATA
 df = pd.read_csv("yield_df.csv")
 
 if not os.path.exists("dtr.pkl"):
@@ -33,85 +28,216 @@ if not os.path.exists("preprocessor.pkl"):
 model = pickle.load(open("dtr.pkl", "rb"))
 preprocessor = pickle.load(open("preprocessor.pkl", "rb"))
 
-# -----------------------------
-# Prediction function
-# -----------------------------
-def predict_yield(Year, rainfall, pesticides, temp, Country, Crop):
-    features = np.array([[Year, rainfall, pesticides, temp, Country, Crop]], dtype=object)
+
+# PREDICTION FUNCTION
+def predict_yield(
+    Year,
+    rainfall,
+    pesticides,
+    temp,
+    Country,
+    Crop
+):
+    features = np.array([[
+        Year,
+        rainfall,
+        pesticides,
+        temp,
+        Country,
+        Crop
+    ]], dtype=object)
+
     transformed = preprocessor.transform(features)
     prediction = model.predict(transformed)
+
     return prediction[0]
 
-# -----------------------------
-# HEADER (Tailwind)
-# -----------------------------
+
+# GLOBAL STYLING
+st.markdown("""
+<style>
+
+/* Main background (UNCHANGED) */
+.stApp {
+    background: linear-gradient(135deg, #0f172a, #111827);
+    color: white;
+}
+
+/* Input styling */
+.stNumberInput input {
+    background-color: rgba(255,255,255,0.05) !important;
+    color: white !important;
+    border-radius: 12px !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+}
+
+.stSelectbox div[data-baseweb="select"] > div {
+    background-color: rgba(255,255,255,0.05) !important;
+    color: white !important;
+    border-radius: 12px !important;
+    border: 1px solid rgba(255,255,255,0.08) !important;
+}
+
+/* Labels */
+label {
+    color: #e2e8f0 !important;
+    font-weight: 500 !important;
+}
+
+/* BUTTON - GREEN GRADIENT */
+div.stButton > button:first-child {
+    background: linear-gradient(90deg, #16a34a, #22c55e, #15803d);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    height: 3.3em;
+    font-size: 18px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+div.stButton > button:first-child:hover {
+    transform: translateY(-2px);
+    box-shadow: 0px 10px 30px rgba(34,197,94,0.35);
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: rgba(15,23,42,0.95);
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# TAILWIND
+TAILWIND = """
+<script src="https://cdn.tailwindcss.com"></script>
+"""
+
+
+# SIDEBAR
+with st.sidebar:
+
+    st.markdown("""
+    Agricultural yield prediction system
+    using climate and crop data.
+    """)
+
+    st.markdown("---")
+
+    st.markdown("### 🚀 Features")
+    st.write(" Machine Learning Prediction")
+    st.write(" Climate-based Analysis")
+    st.write(" Interactive Dashboard")
+    st.write(" Real-time Yield Forecasting")
+
+    st.markdown("---")
+
+    st.markdown("### 🧠 Model")
+    st.write("Decision Tree Regressor")
+
+
+# HERO SECTION (GREEN GRADIENT TEXT ONLY)
 components.html(TAILWIND + """
-<div class="bg-transparent rounded-2xl shadow-2xl p-6 text-center mt-2">
+<div class="w-full px-6 py-10">
 
-    <h1 class="text-3xl font-extrabold 
-               bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-500 
-               bg-clip-text text-transparent">
-         Crop Yield Prediction App
-    </h1>
+    <div class="
+        max-w-6xl mx-auto
+        bg-white/5
+        backdrop-blur-xl
+        border border-white/10
+        rounded-3xl
+        p-10
+        shadow-2xl
+    ">
 
-    <p class="text-gray-400 mt-2 text-sm">
-        Enter your details to get the predicted yield
-    </p>
+        <div class="text-center">
+
+            <h1 class="
+                text-4xl
+                font-extrabold
+                bg-gradient-to-r
+                from-green-300
+                via-emerald-400
+                to-green-600
+                bg-clip-text
+                text-transparent
+            ">
+                🌾 Crop Yield Predictor
+            </h1>
+
+        </div>
+
+    </div>
 
 </div>
-""", height=140)
+""", height=200)
 
 
-# -----------------------------
-# STREAMLIT INPUTS (compact layout)
-# -----------------------------
+# INPUT SECTION
+st.markdown("<div style='height:10px'></div>", unsafe_allow_html=True)
+
 col1, col2 = st.columns(2)
 
 with col1:
-    Year = st.number_input("Year", min_value=1900, max_value=2100, value=2000)
-    rainfall = st.number_input("Average Rainfall (mm/year)", value=1000.0)
-    pesticides = st.number_input("Pesticides Used (tonnes)", value=50.0)
+    Year = st.number_input("📅 Year", 1900, 2100, 2013)
+    rainfall = st.number_input("🌧 Average Rainfall (mm/year)", value=1485.0)
+    pesticides = st.number_input("🧪 Pesticides Used (tonnes)", value=75.0)
 
 with col2:
-    temp = st.number_input("Average Temperature (°C)", value=20.0)
+    temp = st.number_input("🌡 Average Temperature (°C)", value=24.5)
+
     countries = sorted(df["Area"].dropna().unique())
     crops = sorted(df["Item"].dropna().unique())
-    Country = st.selectbox("Area", countries)
-    Crop = st.selectbox("Crop Type", crops)
 
-# -----------------------------
+    Country = st.selectbox("🌍 Country", countries)
+    Crop = st.selectbox("🌱 Crop Type", crops)
+
+
 # BUTTON
-# -----------------------------
-components.html(TAILWIND + """
-<div class="mt-2"></div>
-""", height=10)
+col1, col2, col3 = st.columns([1, 2, 1])
 
-predict = st.button(" Predict Yield", use_container_width=True)
+with col2:
+    predict = st.button(" Predict Crop Yield", use_container_width=True)
 
-# -----------------------------
-# RESULT CARD
-# -----------------------------
+# RESULT SECTION (GREEN GRADIENT CARD)
 if predict:
-    result = predict_yield(Year, rainfall, pesticides, temp, Country, Crop)
 
+    result = predict_yield(
+        Year,
+        rainfall,
+        pesticides,
+        temp,
+        Country,
+        Crop
+    )
 
     components.html(TAILWIND + f"""
-    <div class="mt-4 p-4 rounded-2xl text-white 
-                bg-gradient-to-r from-indigo-500 to-purple-500 shadow-2xl
-                flex items-center justify-center gap-3">
+<div class="px-4 overflow-visible">
 
-        <span class="text-lg opacity-90">Predicted Crop Yield</span>
+    <div class="
+        max-w-2xl mx-auto
+        bg-gradient-to-r
+        from-green-600
+        via-emerald-500
+        to-green-700
+        rounded-2xl
+        p-4
+        shadow-xl
+        text-center
+    ">
 
-        <span class="text-xl font-bold">:</span>
-
-        <span class="text-3xl font-bold">{result:.2f} hg/ha</span>
+        <p class="
+            text-xl
+            text-white/95
+            font-bold
+            m-0
+        ">
+            Predicted Crop Yield : {result:.2f} hg/ha
+        </p>
 
     </div>
-    """, height=100)
 
-
-
-    #commands
-    #.\.venv\Scripts\Activate.ps1
-    #pip install streamlit pandas numpy scikit-learn
-    #streamlit run app.py
+</div>
+""", height=130)
